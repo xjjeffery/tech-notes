@@ -39,6 +39,28 @@ extra_css = [
 
 nav = [
   { "主页" = "index.md" },
+  { "C++" = [
+    "cpp/index.md",
+    { "Get started" = "cpp/00-get-started.md" },
+    { "基础入门" = [
+      "cpp/01-fundamental/index.md",  
+    ]},
+    { "现代特性" = [
+      "cpp/02-modern-feature/index.md",  
+    ]},
+    { "标准库深入" = [
+      "cpp/03-standard-template-library/index.md",  
+    ]},
+    { "高级主题" = [
+      "cpp/04-advanced/index.md",  
+    ]},
+    { "并发编程" = [
+      "cpp/05-concurrency/index.md",  
+    ]},
+    { "网络编程" = [
+      "cpp/06-network/index.md",  
+    ]},
+  ]}
 ]
 
 [project.extra]
