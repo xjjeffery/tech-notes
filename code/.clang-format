@@ -1,0 +1,67 @@
+---
+Language: Cpp
+BasedOnStyle: Google
+
+# ---- 行宽与缩进 ----
+ColumnLimit: 120
+TabWidth: 2
+AccessModifierOffset: -2
+IndentCaseLabels: false
+IndentExternBlock: Indent
+EmptyLineBeforeAccessModifier: Always
+
+# ---- 指针、引用、限定符 ----
+DerivePointerAlignment: false
+PointerAlignment: Right
+ReferenceAlignment: Left
+QualifierAlignment: Custom
+QualifierOrder: ['inline', 'static', 'const', 'volatile', 'type']
+
+# ---- 单行合并 ----
+AllowShortBlocksOnASingleLine: Empty
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Empty
+AllowShortLoopsOnASingleLine: false
+
+# ---- 换行方式 ----
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+BreakBeforeTernaryOperators: false
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: Never
+BreakInheritanceList: AfterComma
+
+# ---- 对齐、空格、换行符 ----
+AlignConsecutiveMacros: Consecutive
+Cpp11BracedListStyle: false
+SpacesInLineCommentPrefix:
+  Minimum: 1
+  Maximum: 1
+DeriveLineEnding: false
+UseCRLF: false
+
+# ---- include 分组 ----
+IncludeCategories:
+  - Regex: '<.*\.h>'     # C 系统头文件
+    Priority: 1
+    CaseSensitive: true
+  - Regex: '<[a-z_]+>'   # C++ 标准库
+    Priority: 2
+    CaseSensitive: true
+  - Regex: '<.*>'        # 其他第三方库（含 Qt）
+    Priority: 3
+    CaseSensitive: true
+  - Regex: '".*"'        # 本地头文件
+    Priority: 4
+    CaseSensitive: true
+
+# ---- 惩罚值（数值越小越倾向这样做）----
+PenaltyBreakBeforeFirstCallParameter: 19
+PenaltyBreakComment: 60
+PenaltyBreakString: 1
+PenaltyBreakFirstLessLess: 1000
+PenaltyExcessCharacter: 1000
+PenaltyReturnTypeOnItsOwnLine: 90
+...
