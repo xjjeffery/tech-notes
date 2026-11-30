@@ -44,6 +44,7 @@ nav = [
     { "Get started" = "cpp/00-get-started.md" },
     { "基础入门" = [
       { "类型与变量" = "cpp/01-fundamental/01-types-and-variable.md" },
+      { "控制流" = "cpp/01-fundamental/flow-of-control.md" }
     ]},
     { "现代特性" = [
       "cpp/02-modern-feature/index.md",
