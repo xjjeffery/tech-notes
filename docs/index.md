@@ -1,4 +1,5 @@
 ---
+title: 主页
 hide:
   - navigation
   - toc
@@ -6,108 +7,37 @@ hide:
 
 <div data-article-stats="false" hidden></div>
 
-# Tech Notes
-
-你好，我是 Jeffery。在这里整理技术学习笔记，记录工程实践与项目探索。
-
-[文章专栏](#articles){ .md-button .md-button--primary }
-[项目专栏](#projects){ .md-button }
-
-## 文章专栏 { #articles }
-
-从搭建到维护，记录这个知识库的实践过程。
-
-<div class="grid cards home-cards" markdown>
-
--   :material-rocket-launch:{ .lg .middle } **站点搭建**
-
-    ---
-
-    从本地预览开始，了解文档目录、站点配置与构建流程。
-
-    [:material-arrow-right: 阅读搭建笔记](articles/getting-started.md)
-
--   :material-palette:{ .lg .middle } **主题定制**
-
-    ---
-
-    整理模板覆盖、卡片排版与自定义样式的实现方式。
-
-    [:material-arrow-right: 阅读定制笔记](articles/customization.md)
-
--   :material-cloud-upload:{ .lg .middle } **自动部署**
-
-    ---
-
-    使用 GitHub Actions 构建站点，并发布到 GitHub Pages。
-
-    [:material-arrow-right: 阅读部署笔记](articles/deployment.md)
-
-</div>
-
-<!-- 每个区域建议保留 3～6 张精选卡片；内容增多后，再链接到完整目录页。 -->
-
-## 项目专栏 { #projects }
-
-记录项目目标、实现思路和持续改进。
-
-<div class="grid cards home-cards" markdown>
-
--   :material-notebook-outline:{ .lg .middle } **Tech Notes**
-
-    ---
-
-    基于 Zensical 的个人知识库，将文档内容与主题资源分开管理。
-
-    **文档站点** · 持续维护
-
-    [:material-arrow-right: 查看项目](projects/tech-notes.md)
-
-</div>
-
-## GitHub 动态
-
-持续学习，也持续留下记录。
-
-<div class="github-heatmap-glass-container" data-github-heatmap="xjjeffery">
-  <div class="github-heatmap-glass-card">
-    <div class="github-heatmap-header">
-      <h3 class="github-heatmap-title">GitHub</h3>
-      <span id="contribution-stats" hidden class="github-heatmap-stats">
-        过去一年 <strong id="stats-count">--</strong> 次贡献
-      </span>
+<div class="knowledge-home" data-knowledge-graph data-source="assets/data/knowledge-graph.json">
+  <header class="garden-intro">
+    <div>
+      <h1>在代码里，<span>慢慢生长</span></h1>
+      <p class="garden-description">记下学过的原理、写过的代码，也留住那些终于想明白的瞬间。</p>
     </div>
-
-    <p class="github-heatmap-status" role="status" aria-live="polite">正在加载 GitHub 贡献记录…</p>
-    <noscript>启用 JavaScript 可查看贡献热力图，也可以通过下方链接访问 GitHub。</noscript>
-    <div class="github-heatmap-content">
-      <svg
-        id="heatmapSvg"
-        role="img"
-        aria-label="过去一年的 GitHub 贡献热力图"
-        hidden
-        class="github-heatmap-svg"
-        preserveAspectRatio="xMidYMid meet"
-        ></svg>
-    </div>
-
-    <div class="github-heatmap-footer">
-      <a href="https://github.com/xjjeffery">前往 GitHub &rarr;</a>
-      <div class="github-heatmap-legend" hidden>
-        <span class="legend-label">少</span>
-        <div class="legend-cell" style="--opacity: 0.05;"></div>
-        <div class="legend-cell" style="--opacity: 0.25;"></div>
-        <div class="legend-cell" style="--opacity: 0.5;"></div>
-        <div class="legend-cell" style="--opacity: 0.75;"></div>
-        <div class="legend-cell" style="--opacity: 1;"></div>
-        <span class="legend-label">多</span>
+    <div class="garden-counts" aria-label="知识库统计"></div>
+  </header>
+  <section class="garden-workspace" aria-label="知识图谱浏览器">
+    <div class="garden-map">
+      <div class="garden-toolbar">
+        <div class="garden-filters" role="group" aria-label="筛选知识分类"></div>
+      </div>
+      <div class="garden-canvas">
+        <svg class="garden-graph" viewBox="0 0 900 580" role="group" aria-label="三维文章关系图谱，拖动旋转，Shift 加拖动平移，滚轮缩放。可用 Tab 选择节点，回车查看详情"></svg>
+        <p class="garden-status" role="status" aria-live="polite">正在连接知识节点…</p>
+        <div class="garden-zoom" role="group" aria-label="图谱控制">
+          <button type="button" data-zoom="in" aria-label="放大图谱" title="放大图谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" data-zoom="out" aria-label="缩小图谱" title="缩小图谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button type="button" data-zoom="reset" aria-label="重置图谱视图" title="重置图谱视图"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+          <button type="button" data-graph-replay aria-label="重新生成图谱" title="重新生成图谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.4 7.2M3 4v7h7"/></svg></button>
+          <button type="button" data-graph-motion aria-pressed="false" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+        </div>
+        <span class="garden-map-hint">拖动画布 · 滚轮缩放 · 点击节点探索</span>
       </div>
     </div>
-  </div>
-
-  <!-- Popover 提示框（带箭头） -->
-  <div id="heatmapTooltip" class="github-heatmap-tooltip">
-    <div class="github-heatmap-tooltip__arrow"></div>
-    <div class="github-heatmap-tooltip__content"></div>
-  </div>
+    <aside class="garden-detail" id="garden-node-preview" aria-label="知识点预览">
+      <button type="button" class="garden-detail-close" aria-label="取消节点选择" hidden>×</button>
+      <p class="garden-eyebrow">节点预览</p>
+      <div class="garden-detail-body" aria-live="polite"><h2 id="garden-detail-title">从一个知识点开始</h2><p>点击图中的节点，查看笔记摘要与相邻知识点。</p></div>
+    </aside>
+  </section>
+  <noscript><p>开启 JavaScript 即可探索交互图谱，也可以通过顶部 C++ 导航阅读笔记。</p></noscript>
 </div>
