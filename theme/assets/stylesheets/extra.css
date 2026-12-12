@@ -34,3 +34,27 @@ img.img3 {
 #cusdis_thread>iframe {
     height: 50rem;
 }
+
+
+/* 让卡片标题行变成 flex 布局，状态图标自动靠右 */
+.grid.cards>ul>li>p:first-child {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.status {
+    margin-left: auto;
+}
+
+.success {
+    color: #2e9d4f;
+}
+
+.updating {
+    color: #e0a100;
+}
+
+.planned {
+    color: var(--md-default-fg-color--light);
+}
