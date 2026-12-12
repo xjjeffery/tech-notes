@@ -50,7 +50,7 @@
     const groups = [...new Set(nodes.map(node => node.group))];
     const groupTitle = group => byId.get(`${group}/index.md`)?.title || (group === 'notes' ? '独立笔记' : group);
     const shortTitle = (title, parent) => title.startsWith(`${parent} `) ? title.slice(parent.length + 1) : title;
-    const parentGroups = [...new Set(groups.filter(group => group.includes('/')).map(group => group.split('/')[0]))];
+    const parentGroups = [...new Set(groups.filter(group => group !== 'notes' && group !== 'root').map(group => group.split('/')[0]))];
     const categoryRows = parentGroups.map(parent => {
       const title = groupTitle(parent);
       const entries = groups.filter(group => group.startsWith(`${parent}/`))
@@ -60,7 +60,7 @@
       }
       return { title, parent, entries };
     });
-    const standalone = groups.filter(group => !group.includes('/') && !parentGroups.includes(group));
+    const standalone = groups.filter(group => group === 'notes');
     if (standalone.length) categoryRows.push({ title: parentGroups.length ? '其他' : '分类', parent: 'standalone',
       entries: standalone.map(group => ({ group, title: groupTitle(group) })) });
     const selectableGroups = new Set(categoryRows.flatMap(row => row.entries.map(entry => entry.group)));
