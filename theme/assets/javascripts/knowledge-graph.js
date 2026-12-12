@@ -48,6 +48,12 @@
     const byId = new Map(nodes.map(node => [node.id, node]));
     const links = data.links.filter(link => byId.has(link.source) && byId.has(link.target));
     const groups = [...new Set(nodes.map(node => node.group))];
+    // The first groups use the palette; later ones get their own hue, so none repeat.
+    const colorOf = group => {
+      const index = groups.indexOf(group);
+      if (index < 0) return '#a7c9ff';
+      return palette[index] || `hsl(${(index * 137.5) % 360} 75% 74%)`;
+    };
     const groupTitle = group => byId.get(`${group}/index.md`)?.title || (group === 'notes' ? '独立笔记' : group);
     const shortTitle = (title, parent) => title.startsWith(`${parent} `) ? title.slice(parent.length + 1) : title;
     const parentGroups = [...new Set(groups.filter(group => group !== 'notes' && group !== 'root').map(group => group.split('/')[0]))];
@@ -63,7 +69,6 @@
     const standalone = groups.filter(group => group === 'notes');
     if (standalone.length) categoryRows.push({ title: parentGroups.length ? '其他' : '分类', parent: 'standalone',
       entries: standalone.map(group => ({ group, title: groupTitle(group) })) });
-    const selectableGroups = new Set(categoryRows.flatMap(row => row.entries.map(entry => entry.group)));
     const nodePath = node => {
       const directories = node.id.split('/').slice(0, -1);
       let parent = '';
@@ -114,24 +119,95 @@
     const metrics = document.createElement('canvas').getContext('2d');
     metrics.font = '12px Inter, sans-serif';
 
+    // Tree layout: the root sits in the middle, each level one shell further out,
+    // and children stay inside a cone around their parent's direction.
+    const parentId = id => {
+      const parts = id.split('/');
+      parts.splice(parts[parts.length - 1] === 'index.md' ? -2 : -1);
+      return [...parts, 'index.md'].join('/');
+    };
+    const childrenOf = new Map(nodes.map(node => [node.id, []]));
+    const tops = [];
+    nodes.filter(node => !node.root).forEach(node => {
+      const parent = byId.get(parentId(node.id));
+      if (parent && !parent.root) childrenOf.get(parent.id).push(node);
+      else tops.push(node);
+    });
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const unit = v => { const k = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / k, y: v.y / k, z: v.z / k }; };
+    const radii = [0, 105, 165, 220];
+    function place(node, direction, depth) {
+      const radius = radii[Math.min(depth, 3)];
+      node.target = { x: direction.x * radius, y: direction.y * radius, z: direction.z * radius };
+      const children = childrenOf.get(node.id);
+      const d = direction;
+      const u = unit(Math.abs(d.y) < .9 ? { x: d.z, y: 0, z: -d.x } : { x: 0, y: -d.z, z: d.y });
+      const v = { x: d.y * u.z - d.z * u.y, y: d.z * u.x - d.x * u.z, z: d.x * u.y - d.y * u.x };
+      children.forEach((child, i) => {
+        const tilt = children.length === 1 ? 0 : (depth === 1 ? .85 : .6) * Math.sqrt((i + .6) / children.length);
+        const turn = i * golden;
+        const side = axis => u[axis] * Math.cos(turn) + v[axis] * Math.sin(turn);
+        place(child, unit(Object.fromEntries(['x', 'y', 'z'].map(axis =>
+          [axis, d[axis] * Math.cos(tilt) + side(axis) * Math.sin(tilt)]))), depth + 1);
+      });
+    }
+    // Largest branches first; a few top-level branches face the viewer as a ring.
+    tops.sort((a, b) => childrenOf.get(b.id).length - childrenOf.get(a.id).length);
+    tops.forEach((node, i) => {
+      const angle = Math.PI + i / tops.length * Math.PI * 2;
+      const y = 1 - 2 * (i + .5) / tops.length, radial = Math.sqrt(1 - y * y);
+      place(node, tops.length <= 6
+        ? unit({ x: Math.cos(angle), y: Math.sin(angle) * .8, z: i % 2 ? .3 : -.3 })
+        : { x: Math.cos(i * golden) * radial, y, z: Math.sin(i * golden) * radial }, 1);
+    });
+    // Planet layout for large graphs: notes fill a ball, and every directory owns
+    // one contiguous region of it, sized by the number of notes inside.
+    if (nodes.length > 60) {
+      const leavesOf = node => childrenOf.get(node.id).length
+        ? childrenOf.get(node.id).flatMap(leavesOf) : [node];
+      const total = tops.flatMap(leavesOf).length;
+      const points = Array.from({ length: total }, (_, i) => {
+        const y = 1 - 2 * (i + .5) / total, radial = Math.sqrt(1 - y * y);
+        return { x: Math.cos(i * golden) * radial, y, z: Math.sin(i * golden) * radial };
+      });
+      const spread = (list, axis) => Math.max(...list.map(p => p[axis])) - Math.min(...list.map(p => p[axis]));
+      // Cut the sphere in two along its widest axis until each region has one branch.
+      function assign(branches, region, depth) {
+        if (!branches.length) return;
+        if (branches.length === 1) {
+          const node = branches[0], children = childrenOf.get(node.id);
+          const mean = unit(region.reduce((sum, p) => ({ x: sum.x + p.x, y: sum.y + p.y, z: sum.z + p.z }), { x: 0, y: 0, z: 0 }));
+          // Directories sit inside the ball; notes occupy its outer part at varied depths.
+          const radius = children.length ? (depth === 1 ? 95 : 145)
+            : 220 * Math.cbrt(.3 + .7 * ((node.id.length * 7919 + node.title.charCodeAt(0) * 31 + region[0].y * 1e4 & 1023) / 1023));
+          const d = children.length ? mean : region[0];
+          node.target = { x: d.x * radius, y: d.y * radius, z: d.z * radius };
+          if (children.length) assign(children, region, depth + 1);
+          return;
+        }
+        const half = Math.ceil(branches.length / 2), first = branches.slice(0, half);
+        const axis = ['x', 'y', 'z'].sort((a, b) => spread(region, b) - spread(region, a))[0];
+        const sorted = [...region].sort((a, b) => a[axis] - b[axis]);
+        const cut = first.flatMap(leavesOf).length;
+        assign(first, sorted.slice(0, cut), depth);
+        assign(branches.slice(half), sorted.slice(cut), depth);
+      }
+      assign(tops, points, 1);
+    }
     nodes.forEach((node, index) => {
-      // Fibonacci sphere: actual XYZ coordinates and a uniform spherical target.
-      const y = 1 - 2 * (index + .5) / nodes.length;
-      const radial = Math.sqrt(1 - y * y);
-      const angle = index * Math.PI * (3 - Math.sqrt(5));
-      node.target = { x: Math.cos(angle) * radial * 190, y: y * 190, z: Math.sin(angle) * radial * 190 };
+      if (node.root) node.target = { x: 0, y: 0, z: 0 };
       node.x = node.target.x * (reducedMotion ? 1 : .06);
       node.y = node.target.y * (reducedMotion ? 1 : .06);
       node.z = node.target.z * (reducedMotion ? 1 : .06);
       node.vx = node.vy = node.vz = 0;
       node.placed = false;
       node.index = index;
-      node.radius = node.kind === 'section' ? 7 : dense ? 3.5 : 5;
+      node.radius = node.root ? 11 : node.kind === 'section' ? 7 : dense ? 3.5 : 5;
       node.labelWidth = metrics.measureText(node.title).width;
       const group = svgEl('g', { class: `garden-node ${node.kind === 'section' ? 'is-section' : ''}`, role: 'button', tabindex: '-1',
         'data-node-id': node.id, 'aria-label': `${node.title}，查看详情`, 'aria-pressed': 'false',
         'aria-controls': 'garden-node-preview', 'aria-expanded': 'false',
-        style: `--node-color:${palette[groups.indexOf(node.group) % palette.length]}` });
+        style: `--node-color:${colorOf(node.group)}` });
       const halo = svgEl('circle', { class: 'garden-node-halo', r: node.radius + 6 });
       const dot = svgEl('circle', { class: 'garden-node-dot', r: node.radius });
       const title = svgEl('text');
@@ -180,11 +256,35 @@
       points.element = svgEl('path'); globeLayer.append(points.element);
     });
 
+    // Scale and center the visible nodes so they fill the canvas at any rotation.
+    let center = { x: 0, y: 0, z: 0 };
+    function refit() {
+      const shown = nodes.filter(node => visible.has(node.id));
+      if (!shown.length) return;
+      const middle = axis => shown.length === nodes.length ? 0
+        : (Math.min(...shown.map(n => n.target[axis])) + Math.max(...shown.map(n => n.target[axis]))) / 2;
+      center = { x: middle('x'), y: middle('y'), z: middle('z') };
+      let halfWidth = 40, halfHeight = 40;
+      // Measure the real projection over a full turn, so nothing clips while rotating.
+      for (let step = 0; step < 36; step++) {
+        const turn = step / 36 * Math.PI * 2;
+        shown.forEach(({ target }) => {
+          const px = target.x - center.x, py = target.y - center.y, pz = target.z - center.z;
+          const x = px * Math.cos(turn) + pz * Math.sin(turn), z = -px * Math.sin(turn) + pz * Math.cos(turn);
+          const y = py * Math.cos(.18) - z * Math.sin(.18);
+          const perspective = 800 / (800 - (py * Math.sin(.18) + z * Math.cos(.18)));
+          halfWidth = Math.max(halfWidth, Math.abs(x) * perspective);
+          halfHeight = Math.max(halfHeight, Math.abs(y) * perspective);
+        });
+      }
+      fit = Math.max(.1, Math.min(2.6, (width / 2 - 50) / halfWidth, (height / 2 - 32) / halfHeight));
+    }
     function project(point) {
-      const x = point.x * Math.cos(yaw) + point.z * Math.sin(yaw);
-      const z = -point.x * Math.sin(yaw) + point.z * Math.cos(yaw);
-      const y = point.y * Math.cos(pitch) - z * Math.sin(pitch);
-      const depth = point.y * Math.sin(pitch) + z * Math.cos(pitch);
+      const px = point.x - center.x, py = point.y - center.y, pz = point.z - center.z;
+      const x = px * Math.cos(yaw) + pz * Math.sin(yaw);
+      const z = -px * Math.sin(yaw) + pz * Math.cos(yaw);
+      const y = py * Math.cos(pitch) - z * Math.sin(pitch);
+      const depth = py * Math.sin(pitch) + z * Math.cos(pitch);
       const perspective = 800 / (800 - depth);
       return { x: width / 2 + panX + x * perspective * fit * zoom,
         y: height / 2 + panY + y * perspective * fit * zoom, depth, perspective };
@@ -253,7 +353,7 @@
     }, { signal });
     const counts = home.querySelector('.garden-counts');
     counts.replaceChildren();
-    [[nodes.filter(node => node.kind === 'article').length, '篇笔记'], [links.length, '条连接'], [selectableGroups.size, '个分类']].forEach(([count, label]) => {
+    [[nodes.filter(node => node.kind === 'article').length, '篇笔记'], [links.length, '条连接'], [groups.filter(group => group.includes('/')).length, '个分类']].forEach(([count, label]) => {
       const item = el('div'); item.append(el('strong', '', String(count).padStart(2, '0')), el('span', '', label)); counts.append(item);
     });
     const filters = home.querySelector('.garden-filters');
@@ -277,7 +377,7 @@
       button.type = 'button';
       button.dataset.group = group;
       button.setAttribute('aria-label', `${parent ? `${parent} / ` : ''}${title}，${count} 个知识点`);
-      button.style.setProperty('--node-color', palette[groups.indexOf(group) % palette.length] || '#a7c9ff');
+      button.style.setProperty('--node-color', colorOf(group));
       button.append(el('span', 'garden-filter-count', String(count)));
       button.addEventListener('click', () => {
         if (group === 'all') { selectedParent = 'all'; }
@@ -337,6 +437,8 @@
       pickerToggle.setAttribute('aria-label', row ? `选择父类，当前为 ${row.title}` : '选择父类');
       pickerToggle.setAttribute('aria-expanded', String(picker.open));
       status.textContent = visible.size ? '' : '这个分类暂时没有知识点。';
+      zoom = 1; panX = panY = 0;
+      refit();
       highlight();
     }
 
@@ -374,7 +476,7 @@
     function physics(dt) {
       const active = nodes.slice(0, revealed).filter(node => !freeLayout || visible.has(node.id));
       const activeIds = new Set(active.map(node => node.id));
-      const fixed = node => freeLayout ? node.placed : drag?.node === node;
+      const fixed = node => drag?.node === node || (freeLayout && node.placed) || Boolean(node.root);
       const heat = freeLayout ? manualAlpha : 1;
       if (!freeLayout) active.forEach(node => {
         if (fixed(node)) return;
@@ -439,11 +541,15 @@
       const candidates = nodes.filter(node => node.index < revealed && visible.has(node.id) && node.screen &&
         (node.kind === 'section' || !dense || zoom >= 1.45 || activeGroup !== 'all' || selectedParent !== 'all' || node === focus || connected.has(node.id)))
         .sort((a, b) => {
-          const priority = node => (node === focus ? 10000 : 0) + (node === selected ? 5000 : 0) +
+          const priority = node => (node === focus ? 10000 : 0) + (node === selected ? 5000 : 0) + (node.root ? 2000 : 0) +
             (node.kind === 'section' ? 600 : 0) + (connected.has(node.id) ? 300 : 0) + node.screen.depth;
           return priority(b) - priority(a);
         });
       const occupied = [];
+      const dots = nodes.filter(node => node.index < revealed && visible.has(node.id) && node.screen)
+        .map(({ screen, drawRadius: r }) => ({ x: screen.x - r, y: screen.y - r, w: r * 2, h: r * 2 }));
+      const overlaps = (box, w, h, other) => box.x < other.x + other.w + 2 && box.x + w + 2 > other.x &&
+        box.y < other.y + other.h + 2 && box.y + h + 2 > other.y;
       nodes.forEach(node => node.element.classList.remove('show-label'));
       candidates.forEach(node => {
         const { x, y } = node.screen;
@@ -453,8 +559,10 @@
           { x: x - w / 2, y: y + r }, { x: x - w / 2, y: y - r - h },
           { x: x + r, y: y - h / 2 }, { x: x - r - w, y: y - h / 2 },
         ];
-        const box = positions.find(box => box.x > 5 && box.x + w < width - 5 && box.y > 5 && box.y + h < height - 35 &&
-          !occupied.some(other => box.x < other.x + other.w + 5 && box.x + w + 5 > other.x && box.y < other.y + other.h + 3 && box.y + h + 3 > other.y));
+        const free = positions.filter(box => box.x > 5 && box.x + w < width - 5 && box.y > 5 && box.y + h < height - 35 &&
+          !occupied.some(other => overlaps(box, w, h, other)));
+        // Prefer a spot clear of every dot; directory names may overlap one if they must.
+        const box = free.find(box => !dots.some(dot => overlaps(box, w, h, dot))) || (node.kind === 'section' ? free[0] : null);
         if (!box) return;
         occupied.push({ ...box, w, h });
         node.label.setAttribute('x', box.x + w / 2 - x);
@@ -631,7 +739,7 @@
         star.element.setAttribute('cy', star.y * height);
         star.element.style.display = index < count ? '' : 'none';
       });
-      fit = Math.min((width - 70) / 450, (height - 90) / 450);
+      refit();
       dirty = true; wake();
     };
     const observer = new ResizeObserver(resize); observer.observe(svg);

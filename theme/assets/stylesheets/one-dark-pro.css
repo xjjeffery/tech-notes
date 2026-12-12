@@ -1,0 +1,128 @@
+/* One Dark Pro 代码块：明暗两种页面模式下都使用深色代码块 */
+.md-typeset .highlight,
+.md-typeset .highlighttable {
+    --md-code-bg-color: #282c34;
+    --md-code-fg-color: #abb2bf;
+    --md-code-hl-color: #528bff66;
+    --md-code-hl-color--light: #99bbff14;
+
+    --md-code-hl-keyword-color: #c678dd;
+    --md-code-hl-string-color: #98c379;
+    --md-code-hl-function-color: #61afef;
+    --md-code-hl-number-color: #d19a66;
+    --md-code-hl-constant-color: #d19a66;
+    --md-code-hl-special-color: #56b6c2;
+    --md-code-hl-operator-color: #56b6c2;
+    --md-code-hl-punctuation-color: #abb2bf;
+    --md-code-hl-name-color: #abb2bf;
+    --md-code-hl-variable-color: #e06c75;
+    --md-code-hl-generic-color: #7f848e;
+    --md-code-hl-comment-color: #7f848e;
+}
+
+/* Pygments 细分 token，通用变量区分不了的部分 */
+.md-typeset .highlight :is(.nc, .nn, .nb, .ne, .nd) {
+    color: #e5c07b;
+}
+
+/* 类、模块、内置、装饰器 */
+.md-typeset .highlight .nd {
+    color: #61afef;
+}
+
+.md-typeset .highlight :is(.nt, .bp) {
+    color: #e06c75;
+}
+
+/* 标签/键名、self */
+.md-typeset .highlight :is(.na) {
+    color: #d19a66;
+}
+
+/* 属性 */
+.md-typeset .highlight :is(.kc) {
+    color: #d19a66;
+}
+
+/* True / None */
+.md-typeset .highlight :is(.ow) {
+    color: #c678dd;
+}
+
+/* and / in / not */
+.md-typeset .highlight :is(.c, .c1, .cm, .ch, .cs, .sd) {
+    font-style: italic;
+}
+
+/* 标题栏、行号、圆角 */
+.md-typeset .highlight .filename {
+    background: #21252b;
+    color: #abb2bf;
+    border-bottom: 1px solid #181a1f;
+    border-radius: .4rem .4rem 0 0;
+}
+
+.md-typeset .highlight pre>code {
+    border-radius: .4rem;
+}
+
+.md-typeset .highlight .filename+pre>code {
+    border-radius: 0 0 .4rem .4rem;
+}
+
+.md-typeset .highlighttable .linenos {
+    background: #282c34;
+    color: #636d83;
+}
+
+.md-typeset .highlighttable .linenodiv a {
+    color: #636d83;
+}
+
+/* 复制 / 选择按钮在深色底上保持可见 */
+.md-typeset .highlight .md-code__button {
+    color: #7f848e;
+}
+
+.md-typeset .highlight .md-code__button:hover {
+    color: #61afef;
+}
+
+.md-typeset .highlight .md-code__nav {
+    background: #282c34cc;
+}
+
+/* 行号：覆盖表格式、行内式两种结构 */
+.md-typeset .highlighttable .linenos,
+.md-typeset .highlighttable .linenodiv a,
+.md-typeset .highlighttable .linenodiv span,
+.md-typeset .highlight [data-linenos]::before {
+    color: #9da5b4;
+}
+
+.md-typeset .highlight [data-linenos]::before {
+    background-color: #282c34;
+    box-shadow: -.05rem 0 #3e4451 inset;
+}
+
+.md-typeset .highlighttable .linenodiv {
+    box-shadow: -.05rem 0 #3e4451 inset;
+}
+
+/* inline 模式：行号是链接内的 span.linenos */
+.md-typeset .highlight span.linenos:not([data-linenos]) {
+    color: #9da5b4;
+    display: inline-block;
+    padding-right: 1.2em;
+    text-decoration: none;
+}
+
+.md-typeset .highlight a:has(> span.linenos) {
+    text-decoration: none;
+}
+
+/* 代码和行号字号，两处保持一致 */
+/* .md-typeset pre>code,
+.md-typeset .highlighttable .linenodiv pre {
+    font-size: .7rem;
+} */

@@ -34,6 +34,7 @@ extra_css = [
   "assets/stylesheets/home.css",
   "assets/stylesheets/article-stats.css",
   "assets/stylesheets/extra.css",
+  "assets/stylesheets/one-dark-pro.css",
   # "https://unpkg.com/katex@0/dist/katex.min.css",
 ]
 

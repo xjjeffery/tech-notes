@@ -12,15 +12,32 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+try:
+    import tomllib
+except ImportError:  # Python < 3.11; zensical already depends on tomli there.
+    import tomli as tomllib
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 OUTPUT = DOCS / "assets/data/knowledge-graph.json"
+ROOT_ID = "index.md"
+CONFIG = ROOT / "zensical.toml"
+DEFAULT_TITLE = "知识库"  # 读不到 site_name 时使用
 
 
 def markdown_files(docs):
     return sorted(path for path in docs.rglob("*.md")
                   if path.relative_to(docs).parts[0] != "assets"
                   and not any(part.startswith(".") for part in path.relative_to(docs).parts))
+
+
+def site_name(config):
+    try:
+        with open(config, "rb") as handle:
+            name = tomllib.load(handle).get("project", {}).get("site_name")
+    except FileNotFoundError:
+        return DEFAULT_TITLE
+    return str(name or "").strip() or DEFAULT_TITLE
 
 
 def directory_title(path):
@@ -34,11 +51,17 @@ def group_for(path):
 
 def build_graph(docs=DOCS):
     docs = Path(docs)
-    nodes, sources = {}, {}
+    # The center node: every top-level page and directory hangs off it,
+    # whether or not docs/index.md exists.
+    nodes = {ROOT_ID: {"id": ROOT_ID, "title": site_name(docs.parent / CONFIG.name), "url": "./",
+                       "group": "root", "kind": "section",
+                       "summary": "", "empty": False, "root": True}}
+    sources = {}
     for path in markdown_files(docs):
         relative = path.relative_to(docs)
         node_id = relative.as_posix()
-        if node_id == "index.md":
+        if node_id == ROOT_ID:
+            # Homepage links are navigation, so they are not parsed as references.
             continue
         source = path.read_text(encoding="utf-8").replace("\r\n", "\n")
         source = re.sub(r"\A---\n.*?\n---\n", "", source, flags=re.S)
@@ -87,7 +110,8 @@ def build_graph(docs=DOCS):
             target = posixpath.normpath(posixpath.join(posixpath.dirname(node["id"]), unquote(parsed.path)))
             if not target.endswith(".md"):
                 target = posixpath.join(target, "index.md")
-            if target in nodes and target != node["id"]:
+            # "Back to home" links would wire deep pages straight to the center.
+            if target in nodes and target not in (node["id"], ROOT_ID):
                 links[tuple(sorted((node["id"], target)))] = {
                     "source": node["id"], "target": target, "kind": "reference"}
     return {"nodes": sorted(nodes.values(), key=lambda node: node["id"]),
@@ -116,14 +140,17 @@ def write_graph(docs=DOCS, output=OUTPUT):
 
 
 def source_snapshot(docs=DOCS):
-    return tuple((path.relative_to(docs).as_posix(), path.stat().st_mtime_ns, path.stat().st_size)
-                 for path in markdown_files(docs))
+    docs = Path(docs)
+    config = docs.parent / CONFIG.name
+    paths = markdown_files(docs) + ([config] if config.exists() else [])
+    return tuple((path.relative_to(docs.parent).as_posix(), path.stat().st_mtime_ns, path.stat().st_size)
+                 for path in paths)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--watch", action="store_true", help="watch Markdown additions, edits and removals")
+    mode.add_argument("--watch", action="store_true", help="watch Markdown and zensical.toml changes")
     mode.add_argument("--serve", action="store_true", help="watch Markdown and run zensical serve")
     parser.add_argument("--dev-addr", metavar="IP:PORT", help="preview address for --serve")
     args = parser.parse_args()
@@ -148,7 +175,7 @@ def main():
                 if snapshot != previous:
                     write_graph()
                     previous = snapshot
-            except (OSError, UnicodeError) as error:
+            except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
                 print(f"Graph update deferred: {error}", file=sys.stderr, flush=True)
         return server.returncode
     except KeyboardInterrupt:

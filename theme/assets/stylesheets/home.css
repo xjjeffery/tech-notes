@@ -434,13 +434,10 @@ body:has(.knowledge-home) .md-footer__inner {
     stroke-width: .6;
 }
 
-.garden-node .garden-node-dot {
-    filter: drop-shadow(0 0 4px var(--node-color));
-}
-
 .garden-node .garden-node-halo {
     fill: var(--node-color);
-    opacity: .16;
+    opacity: 0;
+    /* invisible, but keeps a comfortable click area */
     stroke: none;
 }
 
@@ -463,11 +460,6 @@ body:has(.knowledge-home) .md-footer__inner {
 .garden-node.is-selected circle {
     stroke: var(--garden-accent);
     stroke-width: 4;
-}
-
-.garden-node:focus-visible .garden-node-halo,
-.garden-node:hover .garden-node-halo {
-    opacity: .24;
 }
 
 .garden-node.is-muted,
